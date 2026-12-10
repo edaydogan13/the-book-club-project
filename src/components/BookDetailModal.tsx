@@ -13,7 +13,9 @@ import {
   getVideoTitle,
   getVideoNotes,
   getBookBinding,
-  computeBookRating
+  computeBookRating,
+  getAmazonTrUrl,
+  getAmazonEnUrl
 } from '../data/initialData';
 import { translateTextSync, translateTextWithAI } from '../utils/translator';
 import { useCurrentDate, getCurrentMonthYear } from '../utils/dateUtils';
@@ -107,6 +109,7 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
   const genre = getBookGenre(book, language);
   const month = getBookMonth(book, language);
   const displayMonth = getCurrentMonthYear(language, currentDate);
+  const clubRating = computeBookRating(book);
 
   const handleCommentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -406,7 +409,13 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-stone-500">{t.modalRating}</span>
-                    <span className="font-medium text-amber-700">★ {computeBookRating(book)} / 5</span>
+                    <span className="font-medium text-amber-700">
+                      {clubRating !== null
+                        ? `★ ${clubRating} / 5`
+                        : language === 'en'
+                        ? 'Not rated yet'
+                        : 'Henüz puanlanmadı'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -528,7 +537,7 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Turkish Edition Buy Link */}
                     <a
-                      href={book.buyLinks?.tr?.url || `https://www.amazon.com.tr/s?k=${encodeURIComponent(book.title || '')}&tag=edaydogannn-21`}
+                      href={getAmazonTrUrl(book)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group p-3 bg-white hover:bg-stone-50 border border-stone-300 hover:border-stone-800 rounded-xl transition-all shadow-xs flex flex-col justify-between"
@@ -545,15 +554,14 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                           {book.buyLinks?.tr?.price || ''}
                         </p>
                       </div>
-                      <div className="mt-2 text-[10px] text-stone-400 font-mono flex items-center justify-between border-t border-stone-100 pt-1">
-                        <span>Tag: {book.buyLinks?.tr?.affiliateTag || 'edaydogannn-21'}</span>
+                      <div className="mt-2 text-[10px] text-stone-400 font-mono flex items-center justify-end border-t border-stone-100 pt-1">
                         <span className="text-emerald-700 font-medium">{language === 'en' ? 'Buy →' : 'Satın Al →'}</span>
                       </div>
                     </a>
 
                     {/* English Edition Buy Link */}
                     <a
-                      href={book.buyLinks?.en?.url || `https://www.amazon.com/s?k=${encodeURIComponent(book.titleEn || book.title || '')}&tag=edaydogannn-20`}
+                      href={getAmazonEnUrl(book)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group p-3 bg-white hover:bg-stone-50 border border-stone-300 hover:border-stone-800 rounded-xl transition-all shadow-xs flex flex-col justify-between"
@@ -570,8 +578,7 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                           {book.buyLinks?.en?.price || ''}
                         </p>
                       </div>
-                      <div className="mt-2 text-[10px] text-stone-400 font-mono flex items-center justify-between border-t border-stone-100 pt-1">
-                        <span>Tag: {book.buyLinks?.en?.affiliateTag || 'edaydogannn-20'}</span>
+                      <div className="mt-2 text-[10px] text-stone-400 font-mono flex items-center justify-end border-t border-stone-100 pt-1">
                         <span className="text-emerald-700 font-medium">{language === 'en' ? 'Buy →' : 'Satın Al →'}</span>
                       </div>
                     </a>

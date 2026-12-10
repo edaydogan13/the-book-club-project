@@ -233,9 +233,17 @@ export const TactileBookshelf: React.FC<TactileBookshelfProps> = ({
             {/* Front Beveled Face of the Wooden Shelf */}
             <div className="h-6 w-full bg-[#C8C1B3] border-t border-white/50 border-b border-[#A89F90] flex items-center justify-between px-4 text-[11px] font-mono text-[#5A5245] shadow-sm">
               <span className="tracking-widest uppercase">
-                {shelfOwnerName 
-                  ? `${shelfOwnerName.toUpperCase()} — ${language === 'en' ? 'PERSONAL LEDGER' : 'KİŞİSEL RAF'}` 
-                  : t.shelfA1}
+                {shelfOwnerName ? (
+                  <>
+                    {shelfOwnerName.toLocaleUpperCase(language === 'tr' ? 'tr-TR' : 'en-US')} —{' '}
+                    {language === 'en' ? <span lang="en">PERSONAL LEDGER</span> : 'KİŞİSEL RAF'}
+                  </>
+                ) : (
+                  <>
+                    <span lang="en">Books &amp; Friends</span> ·{' '}
+                    {language === 'en' ? <span lang="en">SHELF A-1</span> : 'RAF A-1'}
+                  </>
+                )}
               </span>
               <span className="hidden sm:inline opacity-75">
                 {t.shelfSolidBirch}

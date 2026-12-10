@@ -457,6 +457,9 @@ export async function autoTranslateFields<T extends Record<string, any>>(
   return result;
 }
 
+const sanitizeReadingAuthor = (text: string): string =>
+  text.replace(/\bMark\s+Rubin\b/gi, 'Rick Rubin');
+
 // Synchronously ensure missing or identical member bilingual fields are populated without clobbering distinct user edits
 export function translateMemberBilingualSync(member: Member): Member {
   // Helper to resolve a bilingual pair without overwriting explicitly distinct edits
@@ -490,13 +493,14 @@ export function translateMemberBilingualSync(member: Member): Member {
     return { tr, en };
   };
 
-  const role = resolvePair(member.role, member.roleEn);
+  const preferredTrRole = member.titleTr?.trim() || member.role;
+  const role = resolvePair(preferredTrRole, member.roleEn);
   const bio = resolvePair(member.bio, member.bioEn);
   const quote = resolvePair(member.favoriteQuote, member.favoriteQuoteEn);
   const goal = resolvePair(member.readingGoal2026, member.readingGoal2026En);
 
-  let readingTr = member.currentlyReading || '';
-  let readingEn = member.currentlyReadingEn || '';
+  let readingTr = sanitizeReadingAuthor(member.currentlyReading || '');
+  let readingEn = sanitizeReadingAuthor(member.currentlyReadingEn || '');
   if (readingTr && !readingEn) {
     readingEn = translateTextSync(readingTr, 'tr', 'en');
   } else if (!readingTr && readingEn) {
@@ -518,6 +522,7 @@ export function translateMemberBilingualSync(member: Member): Member {
     name: normalizedName,
     role: role.tr,
     roleEn: role.en,
+    ...(member.titleTr !== undefined || role.tr ? { titleTr: member.titleTr?.trim() || role.tr } : {}),
     bio: bio.tr,
     bioEn: bio.en,
     favoriteQuote: quote.tr,

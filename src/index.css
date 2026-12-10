@@ -5,6 +5,7 @@
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     color: #1e1e1e;
     background-color: #fbfbfa;
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-serif {

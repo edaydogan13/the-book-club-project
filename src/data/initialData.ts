@@ -1428,12 +1428,13 @@ export const getMemberRole = (member: Member | null | undefined, lang: Language)
       const dict = translateTextSync(member.roleEn, 'tr', 'en');
       return dict !== member.roleEn ? dict : member.roleEn;
     }
-    return translateTextSync(member.role || '', 'tr', 'en') || member.role || '';
+    return translateTextSync(member.role || member.titleTr || '', 'tr', 'en') || member.role || member.titleTr || '';
   }
-  if (member.role) {
-    if (!looksLikeEnglish(member.role) || hasTurkishChars(member.role)) return member.role;
-    const dict = translateTextSync(member.role, 'en', 'tr');
-    return dict !== member.role ? dict : member.role;
+  const turkishCandidate = member.titleTr?.trim() || member.role;
+  if (turkishCandidate) {
+    if (!looksLikeEnglish(turkishCandidate) || hasTurkishChars(turkishCandidate)) return turkishCandidate;
+    const dict = translateTextSync(turkishCandidate, 'en', 'tr');
+    return dict !== turkishCandidate ? dict : turkishCandidate;
   }
   return translateTextSync(member.roleEn || '', 'en', 'tr') || member.roleEn || '';
 };
@@ -1490,13 +1491,51 @@ export const getMemberGoal = (member: Member | null | undefined, lang: Language)
   return translateTextSync(member.readingGoal2026En || '', 'en', 'tr');
 };
 
-export const getMemberCurrentlyReading = (member: Member | null | undefined, lang: Language): string => {
+const sanitizeOnDeskText = (text: string): string =>
+  text.replace(/\bMark\s+Rubin\b/gi, 'Rick Rubin');
+
+const normalizeMatchText = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/\s+(by|tarafından|yazan)\s+.+$/i, '')
+    .replace(/\s+[-—–]\s+.+$/i, '')
+    .trim();
+
+export const getMemberCurrentlyReading = (
+  member: Member | null | undefined,
+  lang: Language,
+  books?: Book[]
+): string => {
   if (!member) return '';
-  if (lang === 'en') {
-    if (member.currentlyReadingEn) return member.currentlyReadingEn;
-    return member.currentlyReading || '';
+  const rawPreferred =
+    lang === 'en'
+      ? member.currentlyReadingEn || member.currentlyReading || ''
+      : member.currentlyReading || member.currentlyReadingEn || '';
+  const sanitized = sanitizeOnDeskText(rawPreferred.trim());
+
+  const candidateBooks = [...(books || []), ...(member.books || [])];
+  if (candidateBooks.length > 0 && sanitized) {
+    const queryTitle = normalizeMatchText(sanitized);
+    const matchedBook = candidateBooks.find((b) => {
+      const titles = [b.title, b.titleEn, b.originalTitle]
+        .filter((t): t is string => Boolean(t && t.trim()))
+        .map((t) => t.trim().toLowerCase());
+      return titles.some(
+        (t) =>
+          t === queryTitle ||
+          sanitized.toLowerCase().startsWith(t) ||
+          (queryTitle.length >= 4 && t.includes(queryTitle))
+      );
+    });
+    if (matchedBook) {
+      const bookTitle = getBookTitle(matchedBook, lang);
+      if (bookTitle && matchedBook.author) {
+        return `${bookTitle} - ${matchedBook.author}`;
+      }
+    }
   }
-  return member.currentlyReading || member.currentlyReadingEn || '';
+
+  return sanitized;
 };
 
 export const getCommentText = (comment: { text: string; textEn?: string } | null | undefined, lang: Language): string => {
@@ -1547,22 +1586,46 @@ export const normalizeMemberName = (name: string | undefined): string => {
   return name.trim() === 'Gökçe Nur Uysal' ? 'Gökçenur Uysal' : name;
 };
 
-export const computeBookRating = (book: Partial<Book> | null | undefined): number => {
-  if (!book) return 5;
+export const computeBookRating = (book: Partial<Book> | null | undefined): number | null => {
+  if (!book) return null;
   const ratedComments = (book.comments || []).filter(
     (c) => typeof c?.rating === 'number' && !Number.isNaN(c.rating) && c.rating > 0
   );
-  if (ratedComments.length > 0) {
-    const sum = ratedComments.reduce((acc, c) => acc + c.rating, 0);
-    return Math.round((sum / ratedComments.length) * 10) / 10;
+  if (ratedComments.length === 0) {
+    return null;
   }
-  return typeof book.rating === 'number' && !Number.isNaN(book.rating) && book.rating > 0
-    ? book.rating
-    : 5;
+  const sum = ratedComments.reduce((acc, c) => acc + c.rating, 0);
+  return Math.round((sum / ratedComments.length) * 10) / 10;
+};
+
+export const getAmazonTrUrl = (book: Partial<Book> | null | undefined): string => {
+  if (!book) return `https://www.amazon.com.tr/?tag=${AFFILIATE_TAG_TR}`;
+  const cleanIsbn = book.isbnTr?.replace(/[^0-9Xx]/g, '').trim();
+  if (cleanIsbn) {
+    return `https://www.amazon.com.tr/s?k=${encodeURIComponent(cleanIsbn)}&i=stripbooks&tag=${AFFILIATE_TAG_TR}`;
+  }
+  const existingUrl = book.buyLinks?.tr?.url;
+  if (existingUrl && existingUrl !== '#' && /^https?:\/\//i.test(existingUrl)) {
+    return existingUrl;
+  }
+  const query = `${book.title || ''} ${book.author || ''}`.trim();
+  return `https://www.amazon.com.tr/s?k=${encodeURIComponent(query)}&tag=${AFFILIATE_TAG_TR}`;
+};
+
+export const getAmazonEnUrl = (book: Partial<Book> | null | undefined): string => {
+  if (!book) return `https://www.amazon.com/?tag=${AFFILIATE_TAG_EN}`;
+  const existingUrl = book.buyLinks?.en?.url;
+  if (existingUrl && existingUrl !== '#' && /^https?:\/\//i.test(existingUrl)) {
+    return existingUrl;
+  }
+  const query = `${book.titleEn || book.title || ''} ${book.author || ''}`.trim();
+  return `https://www.amazon.com/s?k=${encodeURIComponent(query)}&tag=${AFFILIATE_TAG_EN}`;
 };
 
 export const normalizeBook = (book: Partial<Book> & { id: string }): Book => {
   const initialMatch = INITIAL_BOOKS.find(ib => ib.id === book.id) || EDA_EXTRA_BOOKS.find(eb => eb.id === book.id);
+  const trQuery = `${book.title || ''} ${book.author || ''}`.trim();
+  const enQuery = `${book.titleEn || book.title || ''} ${book.author || ''}`.trim();
   const base: Book = initialMatch ? { ...initialMatch } : {
     id: book.id,
     title: book.title || 'Untitled',
@@ -1581,12 +1644,12 @@ export const normalizeBook = (book: Partial<Book> & { id: string }): Book => {
     coverColor: '#2C3E50',
     accentColor: '#E67E22',
     spineTextColor: '#FFFFFF',
-    rating: 5,
+    rating: 0,
     themes: ['Literature'],
     comments: [],
     buyLinks: {
-      tr: { store: 'Amazon TR', url: `https://www.amazon.com.tr/s?k=${encodeURIComponent(book.title || '')}&tag=${AFFILIATE_TAG_TR}`, language: 'TR' as const, affiliateTag: AFFILIATE_TAG_TR },
-      en: { store: 'Amazon', url: `https://www.amazon.com/s?k=${encodeURIComponent(book.titleEn || book.title || '')}&tag=${AFFILIATE_TAG_EN}`, language: 'EN' as const, affiliateTag: AFFILIATE_TAG_EN },
+      tr: { store: 'Amazon TR', url: `https://www.amazon.com.tr/s?k=${encodeURIComponent(trQuery)}&tag=${AFFILIATE_TAG_TR}`, language: 'TR' as const, affiliateTag: AFFILIATE_TAG_TR },
+      en: { store: 'Amazon', url: `https://www.amazon.com/s?k=${encodeURIComponent(enQuery)}&tag=${AFFILIATE_TAG_EN}`, language: 'EN' as const, affiliateTag: AFFILIATE_TAG_EN },
     },
     physicalDetails: {
       binding: 'Paperback' as const,
@@ -1634,7 +1697,8 @@ export const normalizeBook = (book: Partial<Book> & { id: string }): Book => {
 
   return {
     ...mergedBook,
-    rating: computeBookRating(mergedBook),
+    isbnTr: book.isbnTr ?? base.isbnTr,
+    rating: computeBookRating(mergedBook) ?? 0,
   };
 };
 

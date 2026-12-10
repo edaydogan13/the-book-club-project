@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Book } from '../types';
 import { Language } from '../translations';
 import { getBookCover, getBookTitle, getBookMonth } from '../data/initialData';
+import { hasTurkishChars } from '../utils/translator';
 import { Eye } from 'lucide-react';
 
 interface TactileBookCoverProps {
@@ -108,7 +109,10 @@ export const TactileBookCover: React.FC<TactileBookCoverProps> = ({
               </div>
 
               <div className="text-center my-auto px-2 z-10">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-white/70 block mb-1">
+                <span
+                  lang={hasTurkishChars(book.author || '') ? undefined : 'en'}
+                  className="text-[10px] font-mono uppercase tracking-wider text-white/70 block mb-1"
+                >
                   {book.author}
                 </span>
                 <h3 className="font-serif text-lg sm:text-xl font-bold leading-tight drop-shadow-sm line-clamp-3">

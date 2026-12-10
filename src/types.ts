@@ -71,6 +71,7 @@ export interface Book {
   coverImageUrlTr?: string; // Authentic Turkish edition cover
   coverImageUrlEn?: string; // Authentic English publisher edition cover
   rating: number; // 1-5
+  isbnTr?: string;
   buyLinks: {
     tr: AffiliateLink;
     en: AffiliateLink;
@@ -91,6 +92,7 @@ export interface Member {
   name: string;
   role: string;
   roleEn?: string;
+  titleTr?: string;
   bio: string;
   bioEn?: string;
   favoriteGenres: string[];

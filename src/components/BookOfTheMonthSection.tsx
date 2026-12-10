@@ -10,8 +10,11 @@ import {
   getCommentText,
   getVideoTitle,
   getBookBinding,
-  computeBookRating
+  computeBookRating,
+  getAmazonTrUrl,
+  getAmazonEnUrl
 } from '../data/initialData';
+import { hasTurkishChars } from '../utils/translator';
 import { 
   ArrowRight, 
   MessageSquare, 
@@ -52,6 +55,7 @@ export const BookOfTheMonthSection: React.FC<BookOfTheMonthSectionProps> = ({
   const synopsis = getBookSynopsis(book, language);
   const quote = getBookQuote(book, language);
   const genre = getBookGenre(book, language);
+  const clubRating = computeBookRating(book);
 
   return (
     <section className="relative w-full py-8 sm:py-10 border-t border-b border-stone-200 bg-gradient-to-b from-[#FBFBFA] via-[#F7F4EE] to-[#FBFBFA]">
@@ -126,12 +130,16 @@ export const BookOfTheMonthSection: React.FC<BookOfTheMonthSectionProps> = ({
               <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/20 to-stone-950/40 pointer-events-none" />
 
               {/* Top Cover Badge with October month */}
-              <div className="absolute top-3.5 inset-x-3.5 flex justify-between items-center text-[10px] font-mono text-white/90 uppercase tracking-widest z-10">
+              <div className="absolute top-3.5 inset-x-3.5 flex justify-between items-center gap-1.5 text-[10px] font-mono text-white/90 uppercase tracking-widest z-10">
                 <span className="bg-stone-900/75 px-2 py-0.5 rounded-xs backdrop-blur-xs">
                   {displayMonth}
                 </span>
-                <span className="bg-amber-400 text-stone-950 font-bold px-1.5 py-0.5 rounded-xs">
-                  {computeBookRating(book)} ★
+                <span className="bg-amber-400 text-stone-950 font-bold px-1.5 py-0.5 rounded-xs text-[9px] sm:text-[10px] tracking-normal">
+                  {clubRating !== null
+                    ? `${clubRating} ★`
+                    : language === 'en'
+                    ? 'Not rated yet'
+                    : 'Henüz puanlanmadı'}
                 </span>
               </div>
 
@@ -140,7 +148,10 @@ export const BookOfTheMonthSection: React.FC<BookOfTheMonthSectionProps> = ({
 
               {/* Bottom Details Overlay */}
               <div className="absolute bottom-3.5 inset-x-3.5 text-white z-10">
-                <span className="text-[10px] uppercase tracking-wider opacity-80 block mb-0.5">
+                <span
+                  lang={hasTurkishChars(book.author || '') ? undefined : 'en'}
+                  className="text-[10px] uppercase tracking-wider opacity-80 block mb-0.5"
+                >
                   {book.author}
                 </span>
                 <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight drop-shadow-sm">
@@ -161,7 +172,7 @@ export const BookOfTheMonthSection: React.FC<BookOfTheMonthSectionProps> = ({
             {/* Direct Affiliate Buy Links */}
             <div className="w-full max-w-sm mt-4 grid grid-cols-2 gap-2 text-center">
               <a
-                href={book.buyLinks?.tr?.url || `https://www.amazon.com.tr/s?k=${encodeURIComponent(book.title || '')}&tag=edaydogannn-21`}
+                href={getAmazonTrUrl(book)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="py-2 px-2.5 bg-stone-100 hover:bg-stone-200 text-stone-900 border border-stone-300 rounded-xl text-xs font-medium transition-colors flex flex-col items-center"
@@ -170,7 +181,7 @@ export const BookOfTheMonthSection: React.FC<BookOfTheMonthSectionProps> = ({
                 <span className="text-[10px] text-stone-500 font-mono">{book.buyLinks?.tr?.store || 'Amazon TR'} {book.buyLinks?.tr?.price ? `(${book.buyLinks.tr.price})` : ''}</span>
               </a>
               <a
-                href={book.buyLinks?.en?.url || `https://www.amazon.com/s?k=${encodeURIComponent(book.titleEn || book.title || '')}&tag=edaydogannn-20`}
+                href={getAmazonEnUrl(book)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="py-2 px-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-medium transition-colors flex flex-col items-center shadow-xs"

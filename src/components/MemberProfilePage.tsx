@@ -10,7 +10,7 @@ import {
   getBookTitle, 
   getBookCover 
 } from '../data/initialData';
-import { translateTextSync, translateTextWithAI } from '../utils/translator';
+import { translateTextSync, translateTextWithAI, looksLikeEnglish } from '../utils/translator';
 import { compressImageFileToDataUrl } from '../utils/imageUpload';
 import { 
   Linkedin, 
@@ -207,6 +207,7 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
   const [newBookSynopsis, setNewBookSynopsis] = useState('');
   const [newBookQuote, setNewBookQuote] = useState('');
   const [newBookRating, setNewBookRating] = useState(5);
+  const [newBookIsbnTr, setNewBookIsbnTr] = useState('');
   const [newBookBuyLinks, setNewBookBuyLinks] = useState<Book['buyLinks'] | null>(null);
   const [alsoAddToClub, setAlsoAddToClub] = useState(true);
 
@@ -227,6 +228,9 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
         .replace(/\s+/g, ' ')
         .trim();
       if (cleaned) setNewBookSynopsis(cleaned);
+    }
+    if (result.language === 'tr' && (result.isbn13 || result.isbn10)) {
+      setNewBookIsbnTr(result.isbn13 || result.isbn10 || '');
     }
     setNewBookBuyLinks({
       tr: {
@@ -263,7 +267,7 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
       setEditLinkedin(currentMember.linkedinUrl);
       setEditAvatar(currentMember.avatarUrl);
       setEditGoal(getMemberGoal(currentMember, language));
-      setEditCurrentReading(getMemberCurrentlyReading(currentMember, language));
+      setEditCurrentReading(getMemberCurrentlyReading(currentMember, language, clubBooks));
       setEditQuote(getMemberQuote(currentMember, language));
       setEditGenres(currentMember.favoriteGenres || []);
       setNewGenreInput('');
@@ -288,7 +292,7 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
       setEditLinkedin(m.linkedinUrl);
       setEditAvatar(m.avatarUrl);
       setEditGoal(getMemberGoal(m, language));
-      setEditCurrentReading(getMemberCurrentlyReading(m, language));
+      setEditCurrentReading(getMemberCurrentlyReading(m, language, clubBooks));
       setEditQuote(getMemberQuote(m, language));
       setEditGenres(m.favoriteGenres || []);
       setNewGenreInput('');
@@ -322,12 +326,12 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
         setEditLinkedin(currentMember.linkedinUrl);
         setEditAvatar(currentMember.avatarUrl);
         setEditGoal(getMemberGoal(currentMember, toLang));
-        setEditCurrentReading(getMemberCurrentlyReading(currentMember, toLang));
+        setEditCurrentReading(getMemberCurrentlyReading(currentMember, toLang, clubBooks));
         setEditQuote(getMemberQuote(currentMember, toLang));
         setEditGenres(currentMember.favoriteGenres || []);
       }
     }
-  }, [language, isEditing, currentMember]);
+  }, [language, isEditing, currentMember, clubBooks]);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -388,6 +392,7 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
       name: editName.trim() || currentMember.name,
       role: roleTr,
       roleEn: roleEn,
+      titleTr: roleTr,
       bio: bioTr,
       bioEn: bioEn,
       favoriteGenres: finalGenres,
@@ -511,17 +516,18 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
       coverImageUrlTr: newBookCoverUrl.trim() || undefined,
       coverImageUrlEn: newBookCoverUrl.trim() || undefined,
       rating: newBookRating,
+      isbnTr: newBookIsbnTr.trim() || undefined,
       buyLinks: newBookBuyLinks || {
         tr: {
           store: 'Amazon TR',
-          url: `https://www.amazon.com.tr/s?k=${encodeURIComponent(titleTr)}&i=stripbooks&tag=edaydogannn-21`,
+          url: `https://www.amazon.com.tr/s?k=${encodeURIComponent(newBookIsbnTr.trim() || `${titleTr} ${newBookAuthor.trim()}`)}&i=stripbooks&tag=edaydogannn-21`,
           language: 'TR',
           price: '₺220',
           affiliateTag: 'edaydogannn-21'
         },
         en: {
           store: 'Amazon Global',
-          url: `https://www.amazon.com/s?k=${encodeURIComponent(titleEn)}&i=stripbooks&tag=edaydogannn-20`,
+          url: `https://www.amazon.com/s?k=${encodeURIComponent(`${titleEn} ${newBookAuthor.trim()}`)}&i=stripbooks&tag=edaydogannn-20`,
           language: 'EN',
           price: '$18.00',
           affiliateTag: 'edaydogannn-20'
@@ -566,6 +572,7 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
     setNewBookSynopsis('');
     setNewBookCoverUrl('');
     setNewBookQuote('');
+    setNewBookIsbnTr('');
     setNewBookBuyLinks(null);
     setNewBookPages(320);
     setNewBookYear(2025);
@@ -637,7 +644,7 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
       <div className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-mono uppercase tracking-widest text-stone-500">
-            Books & Friends · {language === 'en' ? 'Member Directory' : 'Üye Dizini'}
+            <span lang="en">Books &amp; Friends</span> · {language === 'en' ? 'Member Directory' : 'Üye Dizini'}
           </span>
           <h2 className="font-serif text-2xl font-bold text-stone-900 mt-0.5">
             {t.memberDirectoryTitle}
@@ -698,7 +705,7 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
                   setEditLinkedin(currentMember.linkedinUrl);
                   setEditAvatar(currentMember.avatarUrl);
                   setEditGoal(getMemberGoal(currentMember, language));
-                  setEditCurrentReading(getMemberCurrentlyReading(currentMember, language));
+                  setEditCurrentReading(getMemberCurrentlyReading(currentMember, language, clubBooks));
                   setEditQuote(getMemberQuote(currentMember, language));
                   setEditGenres(currentMember.favoriteGenres || []);
                   setNewGenreInput('');
@@ -1235,7 +1242,7 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
                     <span>{t.memberOnDesk}</span>
                   </span>
                   <span className="font-medium text-stone-800 truncate max-w-[150px]">
-                    {getMemberCurrentlyReading(currentMember, language)}
+                    {getMemberCurrentlyReading(currentMember, language, clubBooks)}
                   </span>
                 </div>
               </div>
@@ -1244,7 +1251,10 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
             {/* Right: Bio & Curatorial Philosophy */}
             <div className="md:col-span-8 space-y-4">
               <div>
-                <span className="text-xs font-mono uppercase tracking-wider text-[#C45B38] font-semibold">
+                <span
+                  lang={looksLikeEnglish(getMemberRole(currentMember, language)) ? 'en' : undefined}
+                  className="text-xs font-mono uppercase tracking-wider text-[#C45B38] font-semibold"
+                >
                   {getMemberRole(currentMember, language)}
                 </span>
                 <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-900 leading-tight mt-0.5">
@@ -1771,7 +1781,8 @@ export const MemberProfilePage: React.FC<MemberProfilePageProps> = ({
               {/* Front Beveled Face of the Wooden Shelf */}
               <div className="h-6 w-full bg-[#C8C1B3] border-t border-white/50 border-b border-[#A89F90] flex items-center justify-between px-4 text-[11px] font-mono text-[#5A5245] shadow-sm">
                 <span className="tracking-widest uppercase font-semibold">
-                  {currentMember.name.toUpperCase()} — {language === 'en' ? 'PERSONAL LIBRARY LEDGER' : 'KİŞİSEL KÜTÜPHANE RAFI'}
+                  {currentMember.name.toLocaleUpperCase(language === 'tr' ? 'tr-TR' : 'en-US')} —{' '}
+                  {language === 'en' ? <span lang="en">PERSONAL LIBRARY LEDGER</span> : 'KİŞİSEL KÜTÜPHANE RAFI'}
                 </span>
                 <span className="hidden sm:inline opacity-75">
                   {filteredBooks.length} {t.shelfEditions} · {language === 'en' ? 'Solid Birch Spine Rack' : 'Doğal Huş Ağacı'}

@@ -72,6 +72,7 @@ export const BookEditModal: React.FC<BookEditModalProps> = ({
   const [accentColor, setAccentColor] = useState('#E67E22');
   const [spineTextColor, setSpineTextColor] = useState('#FFFFFF');
   const [rating, setRating] = useState(5);
+  const [isbnTr, setIsbnTr] = useState('');
   const [themesStr, setThemesStr] = useState('');
   const [selectedBuyLinks, setSelectedBuyLinks] = useState<Book['buyLinks'] | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
@@ -104,6 +105,7 @@ export const BookEditModal: React.FC<BookEditModalProps> = ({
       setAccentColor(bookToEdit.accentColor || '#E67E22');
       setSpineTextColor(bookToEdit.spineTextColor || '#FFFFFF');
       setRating(bookToEdit.rating || 5);
+      setIsbnTr(bookToEdit.isbnTr || '');
       setThemesStr((bookToEdit.themes || []).join(', '));
       setSelectedBuyLinks(bookToEdit.buyLinks || null);
     } else {
@@ -131,6 +133,7 @@ export const BookEditModal: React.FC<BookEditModalProps> = ({
       setAccentColor('#F6AD55');
       setSpineTextColor('#FFFFFF');
       setRating(5);
+      setIsbnTr('');
       setThemesStr('Memory, Identity, Society');
       setSelectedBuyLinks(null);
     }
@@ -176,6 +179,9 @@ export const BookEditModal: React.FC<BookEditModalProps> = ({
       setTitleTr(result.title);
       setTitleEn(translateTextSync(result.title, 'tr', 'en'));
       setOriginalTitle(result.subtitle ? result.title : '');
+      if (result.isbn13 || result.isbn10) {
+        setIsbnTr(result.isbn13 || result.isbn10 || '');
+      }
       if (cleanedSynopsis) {
         setSynopsisTr(cleanedSynopsis);
         setSynopsisEn(translateTextSync(cleanedSynopsis, 'tr', 'en'));
@@ -309,17 +315,18 @@ export const BookEditModal: React.FC<BookEditModalProps> = ({
       coverImageUrlTr: finalCoverTr,
       coverImageUrlEn: finalCoverEn,
       rating: rating,
+      isbnTr: isbnTr.trim() || undefined,
       themes: themes.length > 0 ? themes : ['Literature', 'Club Selection'],
       buyLinks: selectedBuyLinks || bookToEdit?.buyLinks || {
         tr: {
           store: 'Amazon TR',
-          url: `https://www.amazon.com.tr/s?k=${encodeURIComponent(finalTitleTr)}&i=stripbooks&tag=edaydogannn-21`,
+          url: `https://www.amazon.com.tr/s?k=${encodeURIComponent(isbnTr.trim() || `${finalTitleTr} ${author.trim()}`)}&i=stripbooks&tag=edaydogannn-21`,
           language: 'TR',
           affiliateTag: 'edaydogannn-21'
         },
         en: {
           store: 'Amazon',
-          url: `https://www.amazon.com/s?k=${encodeURIComponent(finalTitleEn)}&i=stripbooks&tag=edaydogannn-20`,
+          url: `https://www.amazon.com/s?k=${encodeURIComponent(`${finalTitleEn} ${author.trim()}`)}&i=stripbooks&tag=edaydogannn-20`,
           language: 'EN',
           affiliateTag: 'edaydogannn-20'
         }
@@ -621,6 +628,19 @@ export const BookEditModal: React.FC<BookEditModalProps> = ({
                 className="w-full text-xs p-2.5 bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-500"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-stone-800 mb-1">
+              {language === 'en' ? 'Turkish Edition ISBN (Optional)' : 'Türkçe Baskı ISBN (İsteğe Bağlı)'}
+            </label>
+            <input
+              type="text"
+              value={isbnTr}
+              onChange={(e) => setIsbnTr(e.target.value)}
+              placeholder="e.g. 9789750719387"
+              className="w-full text-xs p-2.5 bg-white border border-stone-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-stone-500"
+            />
           </div>
 
           {/* Cover Image & Presets for Active Tab */}

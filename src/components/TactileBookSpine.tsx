@@ -24,6 +24,7 @@ export const TactileBookSpine: React.FC<TactileBookSpineProps> = ({
   const [isHovered, setIsHovered] = useState(false);
   const title = getBookTitle(book, language);
   const month = getBookMonth(book, language);
+  const clubRating = computeBookRating(book);
 
   // Dynamic spine width based on page count (tactile physical feel)
   const calculateSpineWidth = (pages: number) => {
@@ -73,7 +74,13 @@ export const TactileBookSpine: React.FC<TactileBookSpineProps> = ({
               </>
             )}
           </span>
-          <span className="text-amber-400">★ {computeBookRating(book)}</span>
+          <span className="text-amber-400">
+            {clubRating !== null
+              ? `★ ${clubRating}`
+              : language === 'en'
+              ? 'Unrated'
+              : 'Puansız'}
+          </span>
         </div>
 
         {onRemove && (
@@ -170,12 +177,12 @@ export const TactileBookSpine: React.FC<TactileBookSpineProps> = ({
               <div className="w-1 h-1 bg-current rounded-full" />
             </div>
             {book.isBookOfMonth && (
-              <span className="text-[8px] tracking-widest font-mono uppercase text-amber-300 font-bold">
+              <span lang="en" className="text-[8px] tracking-widest font-mono uppercase text-amber-300 font-bold">
                 BOTM
               </span>
             )}
             {book.isPersonalExtra && (
-              <span className="text-[7.5px] tracking-widest font-mono uppercase text-amber-200 font-bold px-0.5 rounded-xs bg-black/30">
+              <span lang="en" className="text-[7.5px] tracking-widest font-mono uppercase text-amber-200 font-bold px-0.5 rounded-xs bg-black/30">
                 EXTRA
               </span>
             )}

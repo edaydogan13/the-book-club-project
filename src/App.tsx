@@ -21,22 +21,44 @@ import { translateMemberBilingualSync } from './utils/translator';
 import { registerWebMcpTools } from './utils/webmcp';
 import { dispatchSubmissionEmail } from './utils/emailDispatch';
 import { useCurrentDate, getCurrentMonthName } from './utils/dateUtils';
+import { retryImport } from './utils/retryImport';
 
-const BookDetailModal = lazy(() => import('./components/BookDetailModal').then(m => ({ default: m.BookDetailModal })));
-const MemberProfilePage = lazy(() => import('./components/MemberProfilePage').then(m => ({ default: m.MemberProfilePage })));
-const AboutPage = lazy(() => import('./components/InfoPages').then(m => ({ default: m.AboutPage })));
-const ContactPage = lazy(() => import('./components/InfoPages').then(m => ({ default: m.ContactPage })));
-const TermsPage = lazy(() => import('./components/InfoPages').then(m => ({ default: m.TermsPage })));
-const PrivacyPage = lazy(() => import('./components/InfoPages').then(m => ({ default: m.PrivacyPage })));
-const ReferralModal = lazy(() => import('./components/ReferralModal').then(m => ({ default: m.ReferralModal })));
-const AuthModal = lazy(() => import('./components/AuthModal').then(m => ({ default: m.AuthModal })));
-const EditSiteContentModal = lazy(() => import('./components/EditSiteContentModal').then(m => ({ default: m.EditSiteContentModal })));
-const BookEditModal = lazy(() => import('./components/BookEditModal').then(m => ({ default: m.BookEditModal })));
-const MemberEditModal = lazy(() => import('./components/MemberEditModal').then(m => ({ default: m.MemberEditModal })));
-const WorkspaceModal = lazy(() => import('./components/WorkspaceModal').then(m => ({ default: m.WorkspaceModal })));
-const AdminFloatingBar = lazy(() => import('./components/AdminFloatingBar').then(m => ({ default: m.AdminFloatingBar })));
+const BookDetailModal = lazy(() => retryImport(() => import('./components/BookDetailModal')).then(m => ({ default: m.BookDetailModal })));
+const MemberProfilePage = lazy(() => retryImport(() => import('./components/MemberProfilePage')).then(m => ({ default: m.MemberProfilePage })));
+const AboutPage = lazy(() => retryImport(() => import('./components/InfoPages')).then(m => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => retryImport(() => import('./components/InfoPages')).then(m => ({ default: m.ContactPage })));
+const TermsPage = lazy(() => retryImport(() => import('./components/InfoPages')).then(m => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => retryImport(() => import('./components/InfoPages')).then(m => ({ default: m.PrivacyPage })));
+const ReferralModal = lazy(() => retryImport(() => import('./components/ReferralModal')).then(m => ({ default: m.ReferralModal })));
+const AuthModal = lazy(() => retryImport(() => import('./components/AuthModal')).then(m => ({ default: m.AuthModal })));
+const EditSiteContentModal = lazy(() => retryImport(() => import('./components/EditSiteContentModal')).then(m => ({ default: m.EditSiteContentModal })));
+const BookEditModal = lazy(() => retryImport(() => import('./components/BookEditModal')).then(m => ({ default: m.BookEditModal })));
+const MemberEditModal = lazy(() => retryImport(() => import('./components/MemberEditModal')).then(m => ({ default: m.MemberEditModal })));
+const WorkspaceModal = lazy(() => retryImport(() => import('./components/WorkspaceModal')).then(m => ({ default: m.WorkspaceModal })));
+const AdminFloatingBar = lazy(() => retryImport(() => import('./components/AdminFloatingBar')).then(m => ({ default: m.AdminFloatingBar })));
 
-const loadApi = () => import('./utils/api');
+const loadApi = () => retryImport(() => import('./utils/api'));
+
+const LANGUAGE_STORAGE_KEY = 'books_and_friends_language';
+
+function getInitialLanguage(): Language {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      if (saved === 'en' || saved === 'tr') {
+        return saved;
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  if (typeof navigator !== 'undefined' && typeof navigator.language === 'string') {
+    if (navigator.language.toLowerCase().startsWith('tr')) {
+      return 'tr';
+    }
+  }
+  return 'en';
+}
 
 function parseRouteFromLocation(): { view: PageView; memberId?: string } {
   if (typeof window === 'undefined') return { view: 'home' };
@@ -79,7 +101,7 @@ export default function App() {
   // Navigation View: 'home' | 'members' | 'book-of-month' | 'about' | 'contact' | 'terms' | 'privacy'
   const [currentView, setCurrentView] = useState<PageView>(initialRoute.view);
   const [selectedMemberId, setSelectedMemberId] = useState<string>(initialRoute.memberId || 'eda-aydogan');
-  const [language, setLanguage] = useState<Language>('en');
+  const [language, setLanguage] = useState<Language>(getInitialLanguage);
 
   // Interactive Modals
   const [activeBookModal, setActiveBookModal] = useState<Book | null>(null);
@@ -309,10 +331,17 @@ export default function App() {
     }
   }, [currentView, selectedMemberId, members]);
 
-  // Sync <html lang> attribute with selected UI language (critical for Turkish uppercase İ/I casing)
+  // Sync <html lang> attribute and persist selected language
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = language;
+    }
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      }
+    } catch {
+      // Ignore storage access errors
     }
   }, [language]);
 
@@ -496,7 +525,7 @@ export default function App() {
       return {
         ...b,
         comments,
-        rating: computeBookRating({ ...b, comments }),
+        rating: computeBookRating({ ...b, comments }) ?? 0,
       };
     };
 

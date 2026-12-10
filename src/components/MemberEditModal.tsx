@@ -105,7 +105,7 @@ export const MemberEditModal: React.FC<MemberEditModalProps> = ({
       setAvatarUrl(sanitized.avatarUrl);
       setJoinedYear(sanitized.joinedYear || 'Founding Member (Nov 2025)');
 
-      setRoleTr(sanitized.role || '');
+      setRoleTr(sanitized.titleTr || sanitized.role || '');
       setRoleEn(sanitized.roleEn || '');
       setBioTr(sanitized.bio || '');
       setBioEn(sanitized.bioEn || '');
@@ -208,6 +208,7 @@ export const MemberEditModal: React.FC<MemberEditModalProps> = ({
       name: name.trim(),
       role: finalRoleTr,
       roleEn: finalRoleEn,
+      titleTr: finalRoleTr,
       bio: finalBioTr,
       bioEn: finalBioEn,
       linkedinUrl: normalizedLinkedin,
