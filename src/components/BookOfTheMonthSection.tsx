@@ -14,7 +14,7 @@ import {
   getAmazonTrUrl,
   getAmazonEnUrl
 } from '../data/initialData';
-import { hasTurkishChars } from '../utils/translator';
+import { hasTurkishChars, looksLikeEnglish } from '../utils/translator';
 import { 
   ArrowRight, 
   MessageSquare, 
@@ -196,7 +196,7 @@ export const BookOfTheMonthSection: React.FC<BookOfTheMonthSectionProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-stone-500 uppercase tracking-wider mb-1">
-                <span>{genre}</span>
+                <span lang={looksLikeEnglish(genre) ? 'en' : undefined}>{genre}</span>
                 <span aria-hidden="true">·</span>
                 <span>{displayMonth}</span>
                 <span aria-hidden="true">·</span>

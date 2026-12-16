@@ -1605,11 +1605,16 @@ export const getAmazonTrUrl = (book: Partial<Book> | null | undefined): string =
     return `https://www.amazon.com.tr/s?k=${encodeURIComponent(cleanIsbn)}&i=stripbooks&tag=${AFFILIATE_TAG_TR}`;
   }
   const existingUrl = book.buyLinks?.tr?.url;
-  if (existingUrl && existingUrl !== '#' && /^https?:\/\//i.test(existingUrl)) {
+  const isDirectProductUrl =
+    Boolean(existingUrl) &&
+    existingUrl !== '#' &&
+    /^https?:\/\//i.test(existingUrl!) &&
+    !/^https?:\/\/(?:www\.)?amazon\.com\.tr\/s\b/i.test(existingUrl!);
+  if (isDirectProductUrl && existingUrl) {
     return existingUrl;
   }
-  const query = `${book.title || ''} ${book.author || ''}`.trim();
-  return `https://www.amazon.com.tr/s?k=${encodeURIComponent(query)}&tag=${AFFILIATE_TAG_TR}`;
+  const query = `${book.title || book.titleEn || ''} ${book.author || ''}`.trim();
+  return `https://www.amazon.com.tr/s?k=${encodeURIComponent(query)}&i=stripbooks&tag=${AFFILIATE_TAG_TR}`;
 };
 
 export const getAmazonEnUrl = (book: Partial<Book> | null | undefined): string => {
@@ -1620,6 +1625,20 @@ export const getAmazonEnUrl = (book: Partial<Book> | null | undefined): string =
   }
   const query = `${book.titleEn || book.title || ''} ${book.author || ''}`.trim();
   return `https://www.amazon.com/s?k=${encodeURIComponent(query)}&tag=${AFFILIATE_TAG_EN}`;
+};
+
+const MIDNIGHT_LIBRARY_PAGES =
+  EDA_EXTRA_BOOKS.find((eb) => eb.id === 'eda-gece-yarisi')?.pages ?? 288;
+
+const MIDNIGHT_TRAIN_REGEX = /\bthe\s+midnight\s+train\b/gi;
+const BIR_IDAM_REGEX = /\bbir\s+[iİıI]dam\s+mahk[uûü]munun\s+son\s+g[uü]n[uü]\b/gi;
+
+const sanitizeBookTitleText = (value?: string): { text?: string; hadMidnightTrain: boolean } => {
+  if (!value) return { text: value, hadMidnightTrain: false };
+  const hadMidnightTrain = /\bthe\s+midnight\s+train\b/i.test(value);
+  let updated = value.replace(MIDNIGHT_TRAIN_REGEX, 'The Midnight Library');
+  updated = updated.replace(BIR_IDAM_REGEX, 'Bir İdam Mahkûmunun Son Günü');
+  return { text: updated, hadMidnightTrain };
 };
 
 export const normalizeBook = (book: Partial<Book> & { id: string }): Book => {
@@ -1648,7 +1667,7 @@ export const normalizeBook = (book: Partial<Book> & { id: string }): Book => {
     themes: ['Literature'],
     comments: [],
     buyLinks: {
-      tr: { store: 'Amazon TR', url: `https://www.amazon.com.tr/s?k=${encodeURIComponent(trQuery)}&tag=${AFFILIATE_TAG_TR}`, language: 'TR' as const, affiliateTag: AFFILIATE_TAG_TR },
+      tr: { store: 'Amazon TR', url: `https://www.amazon.com.tr/s?k=${encodeURIComponent(trQuery)}&i=stripbooks&tag=${AFFILIATE_TAG_TR}`, language: 'TR' as const, affiliateTag: AFFILIATE_TAG_TR },
       en: { store: 'Amazon', url: `https://www.amazon.com/s?k=${encodeURIComponent(enQuery)}&tag=${AFFILIATE_TAG_EN}`, language: 'EN' as const, affiliateTag: AFFILIATE_TAG_EN },
     },
     physicalDetails: {
@@ -1665,11 +1684,21 @@ export const normalizeBook = (book: Partial<Book> & { id: string }): Book => {
 
   const normalizedSuggesterName = normalizeMemberName(book.suggesterName || base.suggesterName);
 
+  const sanitizedTitle = sanitizeBookTitleText(book.title || base.title);
+  const sanitizedTitleEn = sanitizeBookTitleText(book.titleEn || base.titleEn);
+  const sanitizedOriginalTitle = sanitizeBookTitleText(book.originalTitle ?? base.originalTitle);
+  const isMidnightTrainCorrected =
+    sanitizedTitle.hadMidnightTrain ||
+    sanitizedTitleEn.hadMidnightTrain ||
+    sanitizedOriginalTitle.hadMidnightTrain;
+
   const mergedBook: Book = {
     ...base,
     ...book,
-    title: book.title || base.title,
-    titleEn: book.titleEn || base.titleEn,
+    title: sanitizedTitle.text || base.title,
+    titleEn: sanitizedTitleEn.text,
+    originalTitle: sanitizedOriginalTitle.text,
+    pages: isMidnightTrainCorrected ? MIDNIGHT_LIBRARY_PAGES : (book.pages ?? base.pages),
     genre: book.genre || base.genre,
     genreEn: book.genreEn || base.genreEn,
     synopsis: book.synopsis || base.synopsis,

@@ -1,4 +1,8 @@
-import type { Request } from 'express';
+export interface RequestLike {
+  headers: Record<string, string | string[] | undefined>;
+  get?: (name: string) => string | undefined;
+  protocol?: string;
+}
 
 export interface StoreMember {
   id: string;
@@ -80,10 +84,17 @@ export function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export function getRequestOrigin(req: Request): string {
-  const forwardedHost = (req.headers['x-forwarded-host'] as string)?.split(',')[0]?.trim();
-  const host = forwardedHost || req.get('host') || 'booksnfriends.com';
-  const forwardedProto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim();
+function readHeader(req: RequestLike, name: string): string | undefined {
+  const val = req.headers[name.toLowerCase()];
+  if (Array.isArray(val)) return val[0];
+  if (typeof val === 'string') return val;
+  return req.get?.(name);
+}
+
+export function getRequestOrigin(req: RequestLike): string {
+  const forwardedHost = readHeader(req, 'x-forwarded-host')?.split(',')[0]?.trim();
+  const host = forwardedHost || readHeader(req, 'host') || 'booksnfriends.com';
+  const forwardedProto = readHeader(req, 'x-forwarded-proto')?.split(',')[0]?.trim();
   const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1');
   const proto = forwardedProto || (isLocal ? req.protocol || 'http' : 'https');
   return `${proto}://${host}`;
@@ -98,8 +109,8 @@ export function buildLinkHeader(origin: string, cleanPath = '/'): string {
   ].join(', ');
 }
 
-export function wantsMarkdown(req: Request): boolean {
-  const accept = (req.headers['accept'] || '').toLowerCase();
+export function wantsMarkdown(req: RequestLike): boolean {
+  const accept = (readHeader(req, 'accept') || '').toLowerCase();
   if (!accept.includes('text/markdown')) return false;
   if (!accept.includes('text/html')) return true;
 

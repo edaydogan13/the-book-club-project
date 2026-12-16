@@ -262,12 +262,64 @@ export function hasTurkishChars(text: string): boolean {
   return /[çÇğĞıİöÖşŞüÜ]/.test(text);
 }
 
+// Common Turkish ASCII-only words (without diacritics) that should not be flagged as English
+const COMMON_TR_ASCII_WORDS = new Set([
+  'tarih', 'klasikler', 'bilim', 'psikoloji', 'sosyoloji', 'deneme', 'kurgu',
+  'felsefe', 'edebiyat', 'roman', 'okur', 'kurucu', 'yonetici', 'uye',
+  'ocak', 'mart', 'nisan', 'temmuz', 'ekim', 'aralik', 'kitap', 'sayfa',
+  'yazar', 'inceleme', 'yorum', 'anlati', 'otobiyografi', 'distopya', 'siir',
+]);
+
 // Check if string looks like English
 export function looksLikeEnglish(text: string): boolean {
   if (!text) return false;
   if (hasTurkishChars(text)) return false;
-  const commonEnWords = /\b(the|and|of|to|in|is|with|from|by|for|on|at|as|an|this|that|city|narrator|specialist|engineer|consultant|explorer|founder|curator|melancholy|fate|embrace)\b/i;
-  return commonEnWords.test(text);
+
+  const normalized = text.toLowerCase().trim();
+  if (!normalized) return false;
+
+  const words = normalized.match(/[a-z]+/g) || [];
+  if (words.length === 0) return false;
+
+  const commonEnWords = /\b(the|and|of|to|in|is|with|from|by|for|on|at|as|an|this|that|city|narrator|specialist|engineer|consultant|explorer|founder|curator|melancholy|fate|embrace|builder|digital|transformation|urban|architect|software|biographic|thinker|classicist|senior|dystopia|product|marketing|business|leader|leadership|host|moderator|coordinator|archivist|essayist|catalyst|member|reader|admin|executive|strategy|innovation|operations|procurement|new|york|times|bestseller|award|prize|winner|shortlist|finalist|classic|classics|edition|memoir|biography|autobiography|fiction|philosophy|philosophical|history|poetry|psychology|sociology|essay|science|speculative|contemporary|literature|literary|satire|modern|modernist|novella|memory|consciousness|wealth|creation|wisdom|mindfulness|design|thinking|personal|growth|cultural|criticism|spiritual|poetic|parallel|realities|midnight|library|crime|born|book|books|monthly|month|january|february|march|april|may|june|july|august|september|october|november|december|read)\b/i;
+
+  if (commonEnWords.test(normalized)) {
+    return true;
+  }
+
+  // If all words are known ASCII Turkish words (e.g. "Tarih", "Bilim Kurgu"), keep Turkish rules
+  if (words.every((w) => COMMON_TR_ASCII_WORDS.has(w))) {
+    return false;
+  }
+
+  // Common English derivational suffixes not shared with Turkish
+  const englishSuffixes = /\b[a-z]{3,}(?:tion|sion|ment|ship|ness|graphy|logy|ism|ics|ary|ory)\b/i;
+  return englishSuffixes.test(normalized);
+}
+
+export const ARIA_TRANSLATIONS = {
+  en: {
+    toggleLanguage: 'Toggle language between Turkish and English',
+    viewBookDetails: (title: string) => `View ${title} details`,
+    viewMemberProfile: (name: string) => `View ${name}'s profile`,
+  },
+  tr: {
+    toggleLanguage: 'Dili değiştir (Türkçe / İngilizce)',
+    viewBookDetails: (title: string) => `${title} ayrıntılarını görüntüle`,
+    viewMemberProfile: (name: string) => `${name} profilini görüntüle`,
+  },
+} as const;
+
+export function getToggleLanguageAriaLabel(lang: Language): string {
+  return ARIA_TRANSLATIONS[lang].toggleLanguage;
+}
+
+export function getViewBookDetailsAriaLabel(title: string, lang: Language): string {
+  return ARIA_TRANSLATIONS[lang].viewBookDetails(title);
+}
+
+export function getViewMemberProfileAriaLabel(name: string, lang: Language): string {
+  return ARIA_TRANSLATIONS[lang].viewMemberProfile(name);
 }
 
 // Fast local heuristic translation for instant responsive UI

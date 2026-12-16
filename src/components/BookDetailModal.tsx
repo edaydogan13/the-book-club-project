@@ -17,7 +17,7 @@ import {
   getAmazonTrUrl,
   getAmazonEnUrl
 } from '../data/initialData';
-import { translateTextSync, translateTextWithAI } from '../utils/translator';
+import { translateTextSync, translateTextWithAI, looksLikeEnglish } from '../utils/translator';
 import { useCurrentDate, getCurrentMonthYear } from '../utils/dateUtils';
 import { 
   X, 
@@ -187,7 +187,10 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
         {/* Modal Top Bar */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 bg-white/80">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-sm border border-amber-200/60 font-semibold">
+            <span
+              lang={looksLikeEnglish(book.isBookOfMonth ? displayMonth : month) ? 'en' : undefined}
+              className="font-mono text-xs uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-sm border border-amber-200/60 font-semibold"
+            >
               {book.isBookOfMonth ? displayMonth : month}
             </span>
             <span className="text-xs text-stone-500">
@@ -377,7 +380,12 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                       style={{ backgroundColor: book.coverColor }}
                     >
                       <div>
-                        <span className="text-[10px] font-mono opacity-80 uppercase tracking-widest">{month}</span>
+                        <span
+                          lang={looksLikeEnglish(month) ? 'en' : undefined}
+                          className="text-[10px] font-mono opacity-80 uppercase tracking-widest"
+                        >
+                          {month}
+                        </span>
                       </div>
                       <div className="text-center my-auto">
                         <h3 className="font-serif text-2xl font-bold">{title}</h3>
@@ -424,7 +432,7 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
               <div className="md:col-span-7 space-y-5">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-mono text-stone-500 uppercase tracking-wider mb-1">
-                    <span>{genre}</span>
+                    <span lang={looksLikeEnglish(genre) ? 'en' : undefined}>{genre}</span>
                     <span aria-hidden="true">·</span>
                     <span>{book.year}</span>
                     <span aria-hidden="true">·</span>

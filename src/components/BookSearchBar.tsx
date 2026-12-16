@@ -4,6 +4,7 @@ import {
   BookSearchLangFilter,
   BookSearchResult,
   buildAmazonSearchUrl,
+  parseBookUrlQuery,
   searchBooksOnline,
 } from '../utils/bookSearch';
 import {
@@ -64,8 +65,14 @@ export const BookSearchBar: React.FC<BookSearchBarProps> = ({
   };
 
   const trimmedQuery = query.trim();
-  const directAmazonTr = buildAmazonSearchUrl(trimmedQuery || 'bestseller books', 'tr');
-  const directAmazonEn = buildAmazonSearchUrl(trimmedQuery || 'bestseller books', 'en');
+  const parsedUrl = trimmedQuery ? parseBookUrlQuery(trimmedQuery) : { isUrl: false };
+  const amazonQueryTerm = parsedUrl.isUrl
+    ? parsedUrl.isbn || parsedUrl.searchText || trimmedQuery
+    : trimmedQuery;
+  const directAmazonTr =
+    parsedUrl.directAmazonTrUrl || buildAmazonSearchUrl(amazonQueryTerm || 'bestseller books', 'tr');
+  const directAmazonEn =
+    parsedUrl.directAmazonEnUrl || buildAmazonSearchUrl(amazonQueryTerm || 'bestseller books', 'en');
 
   return (
     <div className="p-4 bg-gradient-to-br from-amber-50/80 via-[#FAF8F5] to-stone-50 border border-amber-200/80 rounded-xl space-y-3">
@@ -132,8 +139,8 @@ export const BookSearchBar: React.FC<BookSearchBarProps> = ({
             onKeyDown={handleKeyDown}
             placeholder={
               language === 'en'
-                ? 'Search book title, author, or ISBN (e.g. Born a Crime, Saatleri Ayarlama Enstitüsü)...'
-                : 'Kitap adı, yazar veya ISBN ara (örn. Suçlu Doğmak, Saatleri Ayarlama Enstitüsü)...'
+                ? 'Search title, author, ISBN, or paste book URL (e.g. Born a Crime, amazon.com.tr/...)'
+                : 'Kitap adı, yazar, ISBN ara veya URL yapıştır (örn. Suçlu Doğmak, amazon.com.tr/...)'
             }
             className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#C45B38] focus:border-[#C45B38]"
           />

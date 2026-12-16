@@ -3,6 +3,7 @@ import { Book } from '../types';
 import { Language, TRANSLATIONS } from '../translations';
 import { TactileBookSpine } from './TactileBookSpine';
 import { TactileBookCover } from './TactileBookCover';
+import { parseBookUrlQuery } from '../utils/bookSearch';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -48,18 +49,56 @@ export const TactileBookshelf: React.FC<TactileBookshelfProps> = ({
   const safeBooks = Array.isArray(books) ? books : [];
   const suggesters = Array.from(new Set(safeBooks.map(b => b.suggesterName).filter(Boolean)));
 
-  // Filter books
+  // Filter books (supports title, author, genre, ISBN, and pasted book/Amazon URLs)
+  const trimmedSearch = searchQuery.trim();
+  const query = trimmedSearch.toLowerCase();
+  const parsedSearchUrl = trimmedSearch ? parseBookUrlQuery(trimmedSearch) : { isUrl: false };
+  const urlExtractedText = parsedSearchUrl.searchText?.toLowerCase();
+  const urlExtractedIsbn = parsedSearchUrl.isbn?.toLowerCase();
+
   const filteredBooks = safeBooks.filter(book => {
     const matchesSuggester = selectedSuggester === 'all' || book.suggesterName === selectedSuggester;
-    const query = searchQuery.toLowerCase();
-    const matchesSearch = searchQuery === '' || 
+    if (trimmedSearch === '') return matchesSuggester;
+
+    const urlFields = [
+      book.isbnTr,
+      book.buyLinks?.tr?.url,
+      book.buyLinks?.en?.url,
+      book.coverImageUrl,
+      book.coverImageUrlTr,
+      book.coverImageUrlEn,
+      book.videoReview?.videoUrl,
+    ]
+      .filter(Boolean)
+      .map((v) => String(v).toLowerCase());
+
+    const matchesDirectText =
       (book.title && book.title.toLowerCase().includes(query)) ||
       (book.titleEn && book.titleEn.toLowerCase().includes(query)) ||
       (book.originalTitle && book.originalTitle.toLowerCase().includes(query)) ||
       (book.author && book.author.toLowerCase().includes(query)) ||
       (book.genre && book.genre.toLowerCase().includes(query)) ||
-      (book.genreEn && book.genreEn.toLowerCase().includes(query));
-    return matchesSuggester && matchesSearch;
+      (book.genreEn && book.genreEn.toLowerCase().includes(query)) ||
+      urlFields.some((u) => u.includes(query));
+
+    const matchesParsedUrl =
+      parsedSearchUrl.isUrl &&
+      ((urlExtractedIsbn && urlFields.some((u) => u.includes(urlExtractedIsbn))) ||
+        (urlExtractedText &&
+          ((book.title && book.title.toLowerCase().includes(urlExtractedText)) ||
+            (book.titleEn && book.titleEn.toLowerCase().includes(urlExtractedText)) ||
+            (book.originalTitle && book.originalTitle.toLowerCase().includes(urlExtractedText)) ||
+            (book.author && book.author.toLowerCase().includes(urlExtractedText)) ||
+            urlExtractedText
+              .split(/\s+/)
+              .filter((tok) => tok.length >= 3)
+              .every((tok) =>
+                `${book.title || ''} ${book.titleEn || ''} ${book.originalTitle || ''} ${book.author || ''}`
+                  .toLowerCase()
+                  .includes(tok)
+              ))));
+
+    return matchesSuggester && Boolean(matchesDirectText || matchesParsedUrl);
   });
 
   const scrollShelf = (direction: 'left' | 'right') => {

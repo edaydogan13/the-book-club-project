@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Member, AuthUser, PageView } from '../types';
 import { Language, TRANSLATIONS } from '../translations';
+import { getToggleLanguageAriaLabel } from '../utils/translator';
 import { Globe, Lock, ShieldCheck, UserCheck, RefreshCw, AlertCircle, Menu, X, Mail } from 'lucide-react';
 
 interface HeaderProps {
@@ -259,7 +260,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onToggleLanguage}
               className="flex items-center gap-1 px-1.5 sm:px-2 lg:px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 transition-colors border border-stone-200 cursor-pointer"
               title="Toggle TR / EN"
-              aria-label="Toggle language between Turkish and English"
+              aria-label={getToggleLanguageAriaLabel(language)}
             >
               <Globe className="w-3.5 h-3.5 text-stone-500 hidden lg:inline" />
               <span className="font-mono text-[10px] sm:text-xs">{language === 'en' ? 'TR' : 'EN'}</span>

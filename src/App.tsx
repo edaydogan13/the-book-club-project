@@ -17,7 +17,11 @@ import { TactileBookshelf } from './components/TactileBookshelf';
 import { BookOfTheMonthSection } from './components/BookOfTheMonthSection';
 import { Edit3, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { safeStorage } from './utils/safeStorage';
-import { translateMemberBilingualSync } from './utils/translator';
+import {
+  translateMemberBilingualSync,
+  getViewBookDetailsAriaLabel,
+  getViewMemberProfileAriaLabel,
+} from './utils/translator';
 import { registerWebMcpTools } from './utils/webmcp';
 import { dispatchSubmissionEmail } from './utils/emailDispatch';
 import { useCurrentDate, getCurrentMonthName } from './utils/dateUtils';
@@ -1185,7 +1189,8 @@ export default function App() {
                         type="button"
                         onClick={() => handleOpenBookModal(currentBookOfMonth)}
                         className="group inline-flex items-center gap-2 text-stone-900 hover:text-[#C45B38] transition-colors font-medium text-left cursor-pointer"
-                        title={`View ${getBookTitle(currentBookOfMonth, language)} details`}
+                        title={getViewBookDetailsAriaLabel(getBookTitle(currentBookOfMonth, language), language)}
+                        aria-label={getViewBookDetailsAriaLabel(getBookTitle(currentBookOfMonth, language), language)}
                       >
                         <span className="font-serif text-lg sm:text-xl font-normal italic underline decoration-stone-300 group-hover:decoration-[#C45B38] underline-offset-4">
                           {getBookTitle(currentBookOfMonth, language)}
@@ -1240,7 +1245,8 @@ export default function App() {
                                 setSelectedMemberId(m.id);
                                 setCurrentView('members');
                               }}
-                              title={`View ${m.name}'s profile`}
+                              title={getViewMemberProfileAriaLabel(m.name, language)}
+                              aria-label={getViewMemberProfileAriaLabel(m.name, language)}
                               className="inline-block h-10 w-10 rounded-full ring-2 ring-white hover:scale-110 hover:z-20 transition-transform bg-stone-300 overflow-hidden cursor-pointer"
                             >
                               <img
